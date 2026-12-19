@@ -1,46 +1,66 @@
 # QuietCare
 
-A Windows PC-care workspace with a tiny transparent CPU / GPU / RAM monitor, a dedicated Focus mode, automatic Smart Care, guarded RAM Boost, one-click junk cleanup, Microsoft Defender scan controls, disk tools, and startup-change notifications.
+A small, customizable Windows monitor for CPU, GPU, memory and power, with Focus sessions, PC maintenance and startup alerts in the same app.
 
-**0.9.0-preview.1 · Windows x64 · unsigned development build**
+**[Download QuietCare for Windows x64](https://github.com/EhosanurRahmanRomi/QuietCare/releases/download/v0.9.0-preview.1/QuietCare-Setup.exe)** · [Release notes and checksums](https://github.com/EhosanurRahmanRomi/QuietCare/releases/tag/v0.9.0-preview.1) · [Install or upgrade](docs/INSTALLATION.md) · [Monitor guide](docs/FLOATING-MONITOR.md)
 
-[Customize the floating monitor](docs/FLOATING-MONITOR.md) · Four layouts, five color palettes and 27 selectable readings. HWiNFO64 is an optional sensor source. Lenovo fan readings are opt-in.
+**v0.9.0-preview.1** · Windows 10 and 11 · Unsigned preview · .NET runtime included
 
-![QuietCare floating meter, demonstration values](docs/images/monitor-strip.png)
+![Live desktop strip showing separate CPU and GPU usage, watts and temperatures, followed by RAM](docs/images/mini-monitor.png)
 
-[Earlier 0.8.1 release](https://github.com/EhosanurRahmanRomi/QuietCare/releases/tag/v0.8.1-preview.1) · [Source and licenses](THIRD-PARTY-NOTICES.md) · [Validation](docs/VALIDATION.md) · [Security](SECURITY.md)
+## Make the monitor yours
 
-![QuietCare care hub](docs/images/care-hub.png)
+Open **Customize** beside **Mini monitor**, or right-click the bar and choose **Customize monitor**. The preview updates as you work. Select a preset, switch individual readings on or off and use the arrows to reorder groups.
 
-The screenshots render the actual WPF controls with explicitly labeled display fixtures. The compact monitor preview also uses demonstration readings.
+![QuietCare monitor editor showing the Essentials preset and live sensor values](docs/images/monitor-editor.png)
 
-![Smart Care live-step layout, fixture outcomes](docs/images/smart-care-steps.png)
+The editor and strip above show live readings from one test laptop. The four layouts below use the same sample values to make them easy to compare.
 
-The step screenshot shows labeled fixture outcomes; it does not represent a completed Windows scan or drive operation.
+| Layout | Example |
+| --- | --- |
+| **Strip** · single row | ![Horizontal strip](docs/images/monitor-strip.png) |
+| **Stack** · narrow spaces | ![Vertical stack](docs/images/monitor-stack.png) |
+| **Tiles** · tinted groups | ![Three tinted tiles](docs/images/monitor-tiles.png) |
+| **Minimal** · compact labels and values | ![Minimal bar](docs/images/monitor-minimal.png) |
 
-## Start using it
+### Choose what to display
 
-1. Download **QuietCare-Setup.exe** from the release and open it. This is a real installer with an embedded native MSI package and the .NET runtime included.
-2. Leave **Start the mini monitor when I sign in to Windows** checked. Setup installs the permanent app, Start menu entries, optional desktop shortcut, app icon and Windows uninstaller for your account.
-3. The **tiny transparent CPU → GPU → RAM monitor is the priority**. Its lightning button runs RAM Boost directly. Use **Mini monitor** in the app header to show it again, or the Start menu's **QuietCare Performance Monitor** shortcut.
-4. Open **Focus mode** and click **Start Focus** to prioritize your active app, reduce background contention, request Do not disturb, keep the PC awake and optionally guard updates for a bounded session. [Exact behavior and restoration](docs/FOCUS-MODE.md).
-5. Use **Overview → Start care** for automatic care with live stages, or Memory, Protection, Storage, Startup and Toolbox for individual tools. No categories need to be selected for Smart Care.
+| Preset | Readings |
+| --- | --- |
+| **Classic** | Windows CPU usage, busiest GPU engine and RAM. Works without extra software. |
+| **Essentials** | CPU usage, package power and temperature, GPU core load, board power and temperature, and RAM. |
+| **Power & heat** | CPU and GPU watts with temperatures in parentheses. |
+| **Editing** | CPU usage and temperature, GPU load, watts and temperature, RAM, allocated VRAM, video decode and encode. |
+| **Battery** | CPU and GPU watts and temperatures, battery level, net charge or discharge rate and power source. |
 
-Closing the main window leaves the tray and monitor running. Use **Exit** in the tray menu to stop them. To change sign-in behavior, refresh speed or opacity, right-click the monitor and open its settings. Uninstall through **Windows Settings → Apps → Installed apps → QuietCare**. Settings, Recovery and startup backups are retained. [Installation details](docs/INSTALLATION.md).
+There are **27 selectable readings** across ten groups. You can add fan RPM, effective CPU clock, GPU clock, memory availability, VRAM temperature, battery wear, network speeds, drive temperature and disk activity. [See sensor names, requirements and fan permissions](docs/FLOATING-MONITOR.md#reading-sources).
 
-![Compact monitor](docs/images/mini-monitor.png)
+- **Appearance** lets you choose an installed font, 9–40 px text, bold values, shadows, labels, spacing, padding, corners and outline. Adjust text opacity from 30–100% independently of background opacity from 0–100%.
+- **Colors** offers Aurora, Ice, Sunset, Mono and Paper. Use the picker or enter `#RRGGBB` for the background, text and individual groups.
+- **Behavior** sets refresh intervals from 100 to 10,000 ms, Celsius or Fahrenheit, decimal precision, position lock, always on top, click-through, shortcut buttons, sign-in and RAM Boost exclusions.
+- **Undo changes** restores display preferences from when you opened the editor. Position and Windows sign-in changes are separate. Settings save automatically on this PC.
 
-The Process Monitor tab and its synchronous polling backend were removed after a user-reported freeze. The tiny CPU/GPU/RAM monitor remains.
+## Install and use
 
-The lightning button runs RAM Boost immediately. The chevron expands details. A result panel appears next to the floating monitor and closes automatically. Last results persist across restarts. Right-click exposes refresh speeds from 100 to 10,000 ms, transparency, startup and the last Boost result.
+1. **Upgrading?** End any Focus session and choose **Exit** from the QuietCare tray icon. Run [QuietCare-Setup.exe](https://github.com/EhosanurRahmanRomi/QuietCare/releases/download/v0.9.0-preview.1/QuietCare-Setup.exe) for your Windows account. Setup includes the native MSI and runtime. No separate SDK is needed.
+2. Leave **Start the mini monitor when I sign in to Windows** selected to see the bar at sign-in without opening the workspace. Use **Mini monitor** or the **QuietCare Performance Monitor** Start menu shortcut to bring it back.
+3. Drag the readings to move the bar. The lightning button runs RAM Boost immediately. The chevron expands details. If clicks pass through, use the tray icon to reopen settings and **Behavior → Move to top right** to reset the position.
+4. For CPU and GPU power or temperature, run HWiNFO64 in sensors mode and enable gadget output for the desired channels. HWiNFO64 is optional and installed separately. Choose **Classic** for a Windows-only setup.
+5. To use the other tools, open **Overview → Start care** or choose **Focus mode**, **Memory**, **Protection**, **Storage**, **Startup** or **Toolbox**. Closing the main window leaves the tray and monitor running. **Exit** stops them.
 
-## What works in this preview
+[Installation and removal](docs/INSTALLATION.md) · [Validation](docs/VALIDATION.md) · [Security](SECURITY.md) · [Source and licenses](THIRD-PARTY-NOTICES.md)
 
-The shell has been rebuilt around a central care action and live stages, with dedicated Memory, Protection and Storage pages, a compact Startup table, an organized Toolbox and matching About/Settings screens. The original Q icon is used consistently in the window, executable, tray, Start menu and setup. Page fades are brief and honor reduced-motion settings.
+## Windows workspace
+
+![QuietCare Overview in dark mode with sample care results](docs/images/care-hub.png)
+
+[Light theme](docs/images/care-light.png) · [Smart Care in progress](docs/images/smart-care-steps.png) · [Focus mode](docs/images/focus-mode.png)
+
+The Overview and Smart Care screenshots show labeled demonstration results in the actual Windows interface. No cleanup or scan was run to capture them.
 
 | Area | Behavior |
 | --- | --- |
-| Focus mode | Timed foreground-app priority, eligible background priority reduction, optional Windows Do not disturb, keep awake and temporary update policies; owned changes restored at the end |
+| Focus mode | Timed or open-ended foreground-app priority, eligible background priority reduction, optional Windows Do not disturb, keep awake and temporary update policies; owned changes restored at the end |
 | Performance monitor | Configurable native strip, stack, tiles or minimal layout with power, temperatures, cooling, memory, battery, disk, network and video readings |
 | Smart Care | One click checks live conditions, cleans old junk, trims idle memory when useful, reviews startup changes, runs a due Defender quick scan and performs due Windows drive optimization when on power and the PC is not busy; live steps, Stop, persisted results |
 | RAM Boost | Expanded idle-app check, up to 24 accepted trims (32 under high memory pressure); protects foreground work, audio, system and excluded processes; reports actual available-RAM change and per-process outcomes after a three-second follow-up |
@@ -60,7 +80,7 @@ See [automatic-care rules](docs/SMART-CARE.md) for the exact thresholds, exclusi
 
 ## UI and resource use
 
-The 0.8 workspace uses compact settings rows, a separate Focus timer/action panel, and clearer Overview, Memory, Protection and Storage pages. Idle progress animation is stopped, inactive Focus checks back off, and session inventory is batched. [GitHub references and implementation decisions](docs/UI-PERFORMANCE-REVIEW.md) · [Measured scope](docs/VALIDATION.md).
+The workspace uses compact settings rows, a separate Focus timer/action panel, and clearer Overview, Memory, Protection and Storage pages. Idle progress animation is stopped, inactive Focus checks back off, and session inventory is batched. [GitHub references and implementation decisions](docs/UI-PERFORMANCE-REVIEW.md) · [Measured scope](docs/VALIDATION.md).
 
 ## Focus mode
 
@@ -72,9 +92,13 @@ A dedicated workspace with remembered options, minutes/hours or Until I end it, 
 
 Protection now includes **Keep real-time scanning off**, **Restore protection**, **Lower scan CPU** and **Restore scan settings**. Changes require Windows administrator approval and a separate confirmation. The persistent local off policy is available on supported unmanaged Windows editions when Tamper Protection is already off. Actual Windows state is checked after each request; no tamper bypass or background enforcement is used. [Behavior and limitations](docs/DEFENDER-CONTROLS.md).
 
-## Meter readings
+## Reading the numbers
 
-CPU measures processor busy time using Windows `GetSystemTimes`; it can differ from Task Manager’s frequency-adjusted CPU utility. RAM shows Windows’ approximate physical-memory load and available bytes. GPU is the busiest Windows GPU engine across adapters, not a sum of independent engines or a single selected adapter. Missing CPU/GPU counters display **—**, rather than a false zero. Sampling windows, rounding and driver support affect comparisons. The monitor uses your selected refresh interval; the main Overview limits visual updates to once per second.
+Windows supplies CPU busy time, physical memory, network and disk throughput, battery level and power source. CPU busy time can differ from Task Manager’s frequency-adjusted utility. **Overview** and **Classic** use the busiest Windows GPU engine across adapters. **Essentials** uses the discrete GPU core load reported by HWiNFO64. During playback the video decoder can be busy while core load stays low.
+
+**Battery watts** measure net charging or discharging. A plugged-in battery holding its charge can read 0 W. CPU and GPU watts measure those components separately. QuietCare cannot infer total laptop or wall power by adding them.
+
+A **—** means a reading is missing, unsupported or stale. Check the [exported sensor names](docs/FLOATING-MONITOR.md#reading-sources), units and HWiNFO64 polling interval. QuietCare discards feeds older than 15 seconds. Increasing display refresh cannot make a sensor sample faster. For compatible Lenovo hardware, **Readings → Cooling → Allow fan readings** starts a read-only helper with Windows approval for that session.
 
 ## Limits that matter
 
@@ -97,9 +121,10 @@ dotnet build src/Cleaner.App/Cleaner.App.csproj -c Release --no-restore
 # Use a fresh empty directory for each fixture run:
 dotnet run --project tests/QuietCare.Regression -c Release -- ./work/core-fixtures
 dotnet run --project tests/QuietCare.BoostRegression -c Release -- ./work/boost-fixtures
+dotnet run --project tests/QuietCare.MeterTests -c Release -- ./work/meter-fixtures
 ```
 
-[`build.ps1`](build.ps1) publishes the self-contained application. [`installer/build-installer.ps1`](installer/build-installer.ps1) packages the MSI and setup EXE using Python 3.12 and the Windows .NET Framework compiler; neither is required on the user’s PC. Runtime extraction on first launch needs additional disk space; download size and runtime memory are different measurements. The payload includes .NET 10 and WPF. Download size is not a feature or quality score.
+[`build.ps1`](build.ps1) publishes the self-contained application. [`installer/build-installer.ps1`](installer/build-installer.ps1) packages the MSI and setup EXE using Python 3.12 and the Windows .NET Framework compiler; neither is required on the user’s PC. Runtime extraction on first launch needs additional disk space; download size and runtime memory are different measurements. The payload includes .NET 10 and WPF.
 
 The starting application is an attributed [PowerClean](https://github.com/fgilde/PowerClean) derivative. BCUninstaller startup-state handling is adapted with its Apache-2.0 notice. The other reviewed repositories informed design and policy choices; their engines were not combined or silently bundled. See the [original source comparison](docs/SOURCE-REVIEW.md) and the [four-project Focus review](docs/FOCUS-SOURCE-REVIEW.md), including the attributed optional QuietHours interface.
 
