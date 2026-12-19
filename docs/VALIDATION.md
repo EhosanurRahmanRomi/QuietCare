@@ -1,4 +1,10 @@
-# Validation of 0.8.1-preview.1
+# Validation of 0.9.0-preview.1
+
+A local Windows x64 build from SDK 10.0.405 passed 140 core checks, 27 Boost checks and 28 meter checks. The meter suite was published self-contained and run with the optional LOQ and fan checks. The live fan test returned 2600 RPM for each fan and closed the pipe. The native view was created at the measured size. The four settings pages rendered and the older settings migrated. The existing MSI upgrade family successfully replaced 0.8.1 on the test laptop. The installer is unsigned.
+
+Short live monitor samples with startup watch active and main workspace unopened used 0.041% of machine CPU at 1000 ms and 0.065% at 250 ms over approximately 12 seconds each. These samples exclude HWiNFO and the optional fan subprocess. Sensor sampling is independent of display refresh. The installed strip, stack, tiles, minimal layout, larger text, font selection, undo, background opacity, position reset, Editing preset and sign-in command were checked interactively or by launching the installed executable. No reboot, external wattmeter calibration, multi-monitor test or cross-model hardware validation was performed.
+
+## Earlier validation of 0.8.1-preview.1
 
 Validated locally on Windows 11 x64 on 2026-10-28. Fixture coverage, production-control renders, native Windows calls and installed-app acceptance are distinguished below. Passing these checks does not establish bug-free behavior or every hardware configuration.
 

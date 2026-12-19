@@ -27,7 +27,8 @@ public sealed class MonitorController : IDisposable
     System.Drawing.Icon appIcon;
     bool sampling, disposed, dashboardVisible;
     string lastResult = "No RAM Boost has run in this session.";
-    Window preferences;
+    MonitorStudio preferences;
+    readonly FanLink fan=new();
     Action startupReview;
     public int SamplesCompleted { get; private set; }
     public Snapshot Latest { get; private set; }
@@ -65,7 +66,7 @@ public sealed class MonitorController : IDisposable
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open QuietCare", null, (_, _) => open());
         menu.Items.Add("Show / hide monitor", null, (_, _) => ToggleWidget());
-        menu.Items.Add("Monitor settings", null, (_, _) => Reveal("Settings"));
+        menu.Items.Add("Customize monitor…", null, (_, _) => Reveal("Settings"));
         menu.Items.Add("Exit", null, (_, _) => Exit());
         tray.ContextMenuStrip = menu;
         if (settings.ShowWidget) EnsureWidget();
@@ -84,6 +85,7 @@ public sealed class MonitorController : IDisposable
         compact?.Hide();
         widget ??= new Widget(this,settings);
         widget.Show();if(!widget.IsExpanded)widget.ToggleExpanded();
+        if(compact!=null)widget.PlaceNear(compact.Bounds);
         RefreshMonitor();
     }
     public void DetailsCollapsed(){widget?.Hide();EnsureWidget();RefreshMonitor();}
@@ -94,7 +96,7 @@ public sealed class MonitorController : IDisposable
     }
     public static void RenderPreview(string path)
     {
-        using var bitmap=NativeCompactMonitor.Draw(new Snapshot{Cpu=24,Gpu=7,Ram=65},.48);
+        using var bitmap=NativeCompactMonitor.Draw(new Snapshot{Cpu=24,Gpu=7,Ram=65,Total=16UL<<30,Sensors=new(){{"gpu",7},{"cpuW",17.4},{"cpuT",53},{"gpuW",8.2},{"gpuT",44}}},.48);
         bitmap.Save(path,System.Drawing.Imaging.ImageFormat.Png);
     }
     public static void RenderBoostPreview(string path)=>NativeBoostNotice.RenderPreview(path);
@@ -111,7 +113,7 @@ public sealed class MonitorController : IDisposable
         Start();settings.ShowWidget=true;if(widget?.IsExpanded==true)widget.ToggleExpanded();EnsureWidget();settings.Save();RefreshMonitor();
     }
 
-    public void ShowReadingsInfo()=>MessageBox.Show("CPU: processor busy time over the sampling interval. Task Manager may use frequency-adjusted processor utility, so its percentage can differ.\n\nGPU: the busiest Windows GPU engine across adapters. It may belong to either GPU on a multi-GPU PC.\n\nRAM: Windows' approximate physical-memory usage. Available memory includes reusable standby pages.\n\nRefresh speed, whole-number rounding and driver support affect comparisons. A dash means the counter is unavailable.","About meter readings",MessageBoxButton.OK,MessageBoxImage.Information);
+    public void ShowReadingsInfo()=>MessageBox.Show("CPU shows Windows busy time. Power and temperature refer to the CPU package. GPU shows the discrete GPU core load, board watts and core temperature from HWiNFO. WDDM is the busiest Windows engine across all adapters.\n\nRAM includes available standby pages in free memory. Battery watts are charge (+) or discharge (−), never wall draw. Disk rates cover all disks. Network rates combine active adapters.\n\nHWiNFO readings update at the sensor interval. Missing or stale readings display a dash. Lenovo fan speed is read-only and requires approval for the session.","About meter readings",MessageBoxButton.OK,MessageBoxImage.Information);
 
     public void SetRefresh(int ms)
     {
@@ -124,23 +126,26 @@ public sealed class MonitorController : IDisposable
 
     public void RefreshMonitor()
     {
-        if (dashboardVisible || compact?.Visible==true || widget?.IsVisible==true) { timer.Start(); _ = Sample(); }
+        if(disposed)return;
+        if (dashboardVisible || preferences!=null || compact?.Visible==true || widget?.IsVisible==true) { timer.Start(); _ = Sample(); }
         else timer.Stop();
     }
 
     async Task Sample()
     {
-        if (sampling || disposed || !(dashboardVisible || compact?.Visible==true || widget?.IsVisible==true)) return;
+        if (sampling || disposed || !(dashboardVisible || preferences!=null || compact?.Visible==true || widget?.IsVisible==true)) return;
         sampling = true;
-        bool detailed = widget?.IsExpanded==true && widget.IsVisible;
+        bool expanded = widget?.IsExpanded==true && widget.IsVisible;
+        bool detailed=expanded||preferences!=null||settings.Display.Rates;
+        bool engines=expanded||preferences!=null||dashboardVisible||settings.Display.Selected.Contains("engine");
         try
         {
             var value = await Task.Run(() => {
                 using var process=System.Diagnostics.Process.GetCurrentProcess();var cpu=process.TotalProcessorTime;var watch=System.Diagnostics.Stopwatch.StartNew();
-                telemetry ??= new Telemetry();var snapshot=telemetry.Sample(detailed);
+                telemetry ??= new Telemetry();var snapshot=telemetry.Sample(detailed,engines);
                 SamplingCpuMilliseconds+=(process.TotalProcessorTime-cpu).TotalMilliseconds;SamplingWallMilliseconds+=watch.Elapsed.TotalMilliseconds;return snapshot;
             });
-            if (!disposed) { Latest = value; SamplesCompleted++; compact?.Update(value); if(widget?.IsVisible==true)widget.Update(value);SnapshotUpdated?.Invoke(value); }
+            if (!disposed) { fan.CopyTo(value); Latest = value; SamplesCompleted++; compact?.Update(value); if(widget?.IsVisible==true)widget.Update(value);SnapshotUpdated?.Invoke(value); }
         }
         catch (Exception ex) { State.Log("Monitor: " + ex.Message); }
         finally { sampling = false; if (disposed) { telemetry?.Dispose(); telemetry = null; } }
@@ -184,43 +189,35 @@ public sealed class MonitorController : IDisposable
     {
         if (page == "Boost results") { MessageBox.Show(lastResult, "RAM Boost results"); return; }
         if (page != "Settings") { open(); return; }
-        if (preferences != null) { preferences.Activate(); return; }
-        var panel = new StackPanel { Margin = new Thickness(24) };
-        panel.Children.Add(new TextBlock { Text = "Monitor settings", FontSize = 24, Margin = new Thickness(0,0,0,20) });
-        panel.Children.Add(new TextBlock { Text = "Refresh interval (100–10,000 milliseconds)" });
-        var speed = new ComboBox { Margin = new Thickness(0,8,0,18), ItemsSource = new[] {100,250,500,1000,2000,5000,10000}, SelectedItem = settings.RefreshMs };
-        speed.Foreground=System.Windows.Media.Brushes.Black;speed.Background=System.Windows.Media.Brushes.White;
-        speed.SelectionChanged += (_, _) => { if (speed.SelectedItem is int ms) SetRefresh(ms); };
-        panel.Children.Add(speed);
-        panel.Children.Add(new TextBlock { Text = "Background opacity" });
-        var opacity = new Slider { Minimum = .15, Maximum = 1, Value = settings.WidgetOpacity, Margin = new Thickness(0,8,0,18) };
-        opacity.ValueChanged += (_, _) => { settings.WidgetOpacity = opacity.Value; settings.Save(); widget?.ApplyTransparency();compact?.ApplySettings(); };
-        panel.Children.Add(opacity);
-        var top = new CheckBox { Content = "Keep monitor above other windows", IsChecked = settings.Topmost, Margin = new Thickness(0,0,0,16) };
-        top.Click += (_, _) => { settings.Topmost = top.IsChecked == true; if (widget != null) widget.Topmost = settings.Topmost;compact?.ApplySettings(); settings.Save(); };
-        panel.Children.Add(top);
-        var startup = new CheckBox { Content = "Start QuietCare monitor when I sign in", IsChecked = StartupEnabled(), Margin = new Thickness(0,0,0,16) };
-        startup.Click += (_, _) => { try { SetStartup(startup.IsChecked == true); } catch (Exception ex) { startup.IsChecked = StartupEnabled(); MessageBox.Show(ex.Message, "Startup setting"); } };
-        panel.Children.Add(startup);
-        var browser = new CheckBox { Content = "Include browser renderers marked idle by Windows", IsChecked = settings.BoostBackgroundBrowsers, Margin = new Thickness(0,0,0,16) };
-        browser.Click += (_, _) => { settings.BoostBackgroundBrowsers = browser.IsChecked == true; settings.Save(); };
-        panel.Children.Add(browser);
-        panel.Children.Add(new TextBlock { Text = "Protected process names (one per line)" });
-        var excluded = new TextBox { Text = settings.BoostExclusions, AcceptsReturn = true, Height = 80, Margin = new Thickness(0,8,0,16) };
-        excluded.Foreground=System.Windows.Media.Brushes.Black;excluded.Background=System.Windows.Media.Brushes.White;
-        excluded.LostFocus += (_, _) => { settings.BoostExclusions = excluded.Text; settings.Save(); };
-        panel.Children.Add(excluded);
-        panel.Children.Add(new TextBlock { Text = "Boost runs only when clicked. Active apps, media and protected processes are skipped. Startup uses the installed application location.", TextWrapping = TextWrapping.Wrap });
-        preferences = new Window { Title = "QuietCare — monitor settings", Content = new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}, Width = 520,MaxHeight=Math.Max(320,SystemParameters.WorkArea.Height-32), SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen,ShowActivated=activate,
-            Background=(System.Windows.Media.Brush)Application.Current.TryFindResource("ApplicationBackgroundBrush")??new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(14,24,40)),
-            Foreground=(System.Windows.Media.Brush)Application.Current.TryFindResource("TextFillColorPrimaryBrush")??System.Windows.Media.Brushes.White};
-        preferences.Closed += (_, _) => preferences = null;
-        ((ScrollViewer)preferences.Content).Background=preferences.Background;
+        if (preferences != null) { preferences.WindowState=WindowState.Normal;preferences.Activate(); return; }
+        preferences=new MonitorStudio(settings,this,fan,StartupEnabled(),SetStartup,Apply){ShowActivated=activate};
+        preferences.Closed+=(_,_)=>{preferences=null;RefreshMonitor();};
         preferences.Show();
+        RefreshMonitor();
+    }
+    internal void ResetLocation()
+    {
+        ShowMonitor();compact?.ResetLocation();
+    }
+    void Apply()
+    {
+        if(!settings.Display.Fans)fan.Dispose();
+        timer.Interval=TimeSpan.FromMilliseconds(settings.RefreshMs);
+        if(widget!=null){widget.Topmost=settings.Topmost;widget.ApplyTransparency();}
+        compact?.ApplySettings();
+    }
+    public void CaptureMonitor(string path)
+    {
+        if(compact?.Visible!=true||Latest==null)throw new InvalidOperationException("Live monitor unavailable");
+        using var image=MeterPainter.Draw(settings.Display,settings.WidgetOpacity,Latest,false,
+            Forms.Screen.FromControl(compact).WorkingArea.Size,out _);
+        if(image.Size!=compact.Size||compact.TopMost!=settings.Topmost)
+            throw new InvalidOperationException($"Expected {image.Size}, received {compact.Size}.");
+        image.Save(path,System.Drawing.Imaging.ImageFormat.Png);
     }
     public void RenderSettingsPreview(string path)
     {
-        Reveal("Settings",false);preferences.UpdateLayout();var content=(FrameworkElement)preferences.Content;
+        Reveal("Settings",false);preferences.UpdateLayout();var content=(FrameworkElement)preferences;
         var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(content.ActualWidth),(int)Math.Ceiling(content.ActualHeight),96,96,System.Windows.Media.PixelFormats.Pbgra32);
         var background=new System.Windows.Media.DrawingVisual();using(var drawing=background.RenderOpen())drawing.DrawRectangle(preferences.Background,null,new Rect(0,0,content.ActualWidth,content.ActualHeight));bitmap.Render(background);
         bitmap.Render(content);var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));using(var stream=File.Create(path))encoder.Save(stream);preferences.Close();
@@ -251,7 +248,7 @@ public sealed class MonitorController : IDisposable
     {
         if (disposed) return;
         disposed = true; shutdown.Cancel(); timer.Stop();
-        preferences?.Close();
+        preferences?.Close();fan.Dispose();
         if (widget != null) { widget.AllowClose = true; widget.Close(); }
         compact?.Shutdown();
         boostNotice?.Dispose();

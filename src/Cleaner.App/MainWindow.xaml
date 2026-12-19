@@ -35,7 +35,9 @@
             <ui:TitleBar.Header>
               <StackPanel x:Name="SmartCareActions" Orientation="Horizontal">
                 <ui:Button x:Name="ShowMiniMonitor" Content="Mini monitor" Padding="12,4" Margin="0,0,8,0"
-                           WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Show the tiny transparent CPU, GPU and RAM monitor" Click="MiniMonitor_Click"/>
+                           WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Show the floating hardware monitor" Click="MiniMonitor_Click"/>
+                <ui:Button Content="Customize" Padding="10,4" Margin="0,0,8,0" WindowChrome.IsHitTestVisibleInChrome="True"
+                           ToolTip="Customize the floating monitor" Command="{Binding MonitorSettingsCommand}"/>
                 <ui:Button Content="Smart Care" Icon="{ui:SymbolIcon Flash24}" Appearance="Primary"
                            Padding="12,4" Margin="0,0,8,0" WindowChrome.IsHitTestVisibleInChrome="True"
                            ToolTip="One-click automatic care, available from every tool. Click again to view live steps." Click="SmartCare_Click"/>

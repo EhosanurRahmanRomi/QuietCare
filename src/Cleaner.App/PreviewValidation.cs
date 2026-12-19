@@ -59,6 +59,8 @@ internal static class PreviewValidation
                 if(monitor.SamplesCompleted-count<4||monitor.Latest is null)throw new InvalidOperationException("Resource sample had too few real telemetry updates.");
                 measurements.Add(new{refreshMs=rate,seconds=watch.Elapsed.TotalSeconds,samples=monitor.SamplesCompleted-count,cpuPercentOfMachine=(process.TotalProcessorTime-start).TotalSeconds/watch.Elapsed.TotalSeconds/Environment.ProcessorCount*100,samplingCpuMs=monitor.SamplingCpuMilliseconds-sampleCpu,samplingWallMs=monitor.SamplingWallMilliseconds-sampleWall,workingSetBytes=process.WorkingSet64,privateBytes=process.PrivateMemorySize64,latest=monitor.Latest,mainWindowCreated=Application.Current.MainWindow is MainWindow});
             }
+            monitor.CaptureMonitor(Path.Combine(output,"live.png"));
+            monitor.RenderSettingsPreview(Path.Combine(output,"customize.png"));
             monitor.ToggleWidget();
             await Task.Delay(1000);var hiddenStart=process.TotalProcessorTime;var hiddenWatch=System.Diagnostics.Stopwatch.StartNew();await Task.Delay(6000);process.Refresh();
             measurements.Add(new{phase="Monitor hidden",seconds=hiddenWatch.Elapsed.TotalSeconds,cpuPercentOfMachine=(process.TotalProcessorTime-hiddenStart).TotalSeconds/hiddenWatch.Elapsed.TotalSeconds/Environment.ProcessorCount*100,workingSetBytes=process.WorkingSet64});

@@ -18,6 +18,11 @@ if (!(Test-Path -LiteralPath (Join-Path $appPath 'QuietCare.Next.exe'))) { throw
 $payload = Join-Path $outputPath 'payload'
 [IO.Directory]::CreateDirectory($payload) | Out-Null
 Copy-Item -LiteralPath (Join-Path $appPath 'QuietCare.Next.exe') -Destination $payload
+Copy-Item -LiteralPath (Join-Path $root 'docs/FLOATING-MONITOR.md') -Destination $payload
+[IO.Directory]::CreateDirectory((Join-Path $payload 'images')) | Out-Null
+foreach ($layout in @('strip','stack','tiles','minimal')) {
+    Copy-Item -LiteralPath (Join-Path $root "docs/images/monitor-$layout.png") -Destination (Join-Path $payload 'images')
+}
 foreach ($name in @('LICENSE','THIRD-PARTY-NOTICES.md')) {
     Copy-Item -LiteralPath (Join-Path $root $name) -Destination $payload
 }

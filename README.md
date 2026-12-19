@@ -2,9 +2,13 @@
 
 A Windows PC-care workspace with a tiny transparent CPU / GPU / RAM monitor, a dedicated Focus mode, automatic Smart Care, guarded RAM Boost, one-click junk cleanup, Microsoft Defender scan controls, disk tools, and startup-change notifications.
 
-**0.8.1-preview.1 · Windows x64 · unsigned preview**
+**0.9.0-preview.1 · Windows x64 · unsigned development build**
 
-[Download the preview](https://github.com/EhosanurRahmanRomi/QuietCare/releases/tag/v0.8.1-preview.1) · [Source and licenses](THIRD-PARTY-NOTICES.md) · [Validation](docs/VALIDATION.md) · [Security](SECURITY.md)
+[Customize the floating monitor](docs/FLOATING-MONITOR.md) · Four layouts, five color palettes and 27 selectable readings. HWiNFO64 is an optional sensor source. Lenovo fan readings are opt-in.
+
+![QuietCare floating meter, demonstration values](docs/images/monitor-strip.png)
+
+[Earlier 0.8.1 release](https://github.com/EhosanurRahmanRomi/QuietCare/releases/tag/v0.8.1-preview.1) · [Source and licenses](THIRD-PARTY-NOTICES.md) · [Validation](docs/VALIDATION.md) · [Security](SECURITY.md)
 
 ![QuietCare care hub](docs/images/care-hub.png)
 
@@ -37,7 +41,7 @@ The shell has been rebuilt around a central care action and live stages, with de
 | Area | Behavior |
 | --- | --- |
 | Focus mode | Timed foreground-app priority, eligible background priority reduction, optional Windows Do not disturb, keep awake and temporary update policies; owned changes restored at the end |
-| Performance monitor | CPU, GPU and RAM readings; transparent native compact view, expanded detail view, adjustable speed, position and opacity |
+| Performance monitor | Configurable native strip, stack, tiles or minimal layout with power, temperatures, cooling, memory, battery, disk, network and video readings |
 | Smart Care | One click checks live conditions, cleans old junk, trims idle memory when useful, reviews startup changes, runs a due Defender quick scan and performs due Windows drive optimization when on power and the PC is not busy; live steps, Stop, persisted results |
 | RAM Boost | Expanded idle-app check, up to 24 accepted trims (32 under high memory pressure); protects foreground work, audio, system and excluded processes; reports actual available-RAM change and per-process outcomes after a three-second follow-up |
 | Safe junk cleanup | One click scans, revalidates and permanently removes eligible old temporary files and closed-browser disposable caches; live status and result counts |
@@ -85,7 +89,7 @@ CPU measures processor busy time using Windows `GetSystemTimes`; it can differ f
 
 ## Source, build and test
 
-Requires the **.NET SDK 10.0.402** on Windows. Dependencies are locked to NuGet.org and signed-package verification is required.
+Requires the **.NET SDK 10.0.405** on Windows. Dependencies are locked to NuGet.org and signed-package verification is required.
 
 ```powershell
 dotnet restore src/Cleaner.App/Cleaner.App.csproj --locked-mode

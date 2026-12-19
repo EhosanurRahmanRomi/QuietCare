@@ -202,6 +202,7 @@ public partial class App : Application
         StartupWatch.Start();
         Services.GetRequiredService<FocusViewModel>().StartWatching();
         if (revealPending || !Environment.GetCommandLineArgs().Contains("--tray")) RevealMain();
+        if (Environment.GetCommandLineArgs().Contains("--monitor-settings")) Monitor.Reveal("Settings");
     }
 
     private static void ApplyCleanupPolicy(AppSettings s)

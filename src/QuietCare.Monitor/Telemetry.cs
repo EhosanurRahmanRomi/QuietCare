@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace QuietCare {
 public sealed class Snapshot {
+    public Dictionary<string,double> Sensors {get;set;}=new();
     public DateTime Time {get;set;}
     public double? Cpu {get;set;}
     public double? Gpu {get;set;}
@@ -29,7 +30,7 @@ public sealed class Telemetry : IDisposable {
         if(start<0||physical<=start||engine<=physical)return null;int p=physical+6;while(p<name.Length&&name[p]>='0'&&name[p]<='9')p++;if(p==physical+6||p!=engine)return null;int end=engine+5;while(end<name.Length&&name[end]>='0'&&name[end]<='9')end++;if(end==engine+5)return null;return name.Substring(start,end-start);
     }
     static void Accumulate(Dictionary<string,double> groups,string name,double value){if(double.IsNaN(value)||double.IsInfinity(value))return;string key=EngineKey(name);if(key==null)return;double prior;groups.TryGetValue(key,out prior);groups[key]=prior+Math.Max(0,value);}
-    public Telemetry() {
+    void StartGpuCounters() {
         if(Native.PdhOpenQuery(null,IntPtr.Zero,out query)==0) {
             Native.PdhAddEnglishCounter(query,@"\GPU Engine(*)\Utilization Percentage",IntPtr.Zero,out gpu);
             Native.PdhCollectQueryData(query);
@@ -58,7 +59,8 @@ public sealed class Telemetry : IDisposable {
             }
             return groups.Count==0?null:(double?)Clamp(groups.Values.Max());
     }
-    public Snapshot Sample(bool detailed=true) {
+    readonly ChipReader reader=new();
+    public Snapshot Sample(bool detailed=true, bool gpuEngines=true) {
         if(disposed)throw new ObjectDisposedException("Telemetry");
         var m=Native.Memory(); var s=new Snapshot {Time=DateTime.Now,Ram=m.Load,Total=m.Total,Available=m.Available};
         Native.FileTime idle,kernel,user;
@@ -67,14 +69,17 @@ public sealed class Telemetry : IDisposable {
             if(primed && total>lastTotal) s.Cpu=Clamp(100.0*(1.0-(double)(idle.Value-lastIdle)/(total-lastTotal)));
             primed=true;lastIdle=idle.Value;lastTotal=total;
         }
-        if(query!=IntPtr.Zero && Native.PdhCollectQueryData(query)==0)s.Gpu=Gpu();
-        s.GpuStatus=s.Gpu.HasValue?"Busiest GPU engine across adapters":"GPU counter unavailable on this driver";
-        if(!detailed){lastNetwork=default(DateTime);traffic.Clear();lastDownload=null;lastUpload=null;return s;}
+        reader.Refresh(s);
+        if(gpuEngines&&query==IntPtr.Zero)StartGpuCounters();
+        if(!gpuEngines&&query!=IntPtr.Zero){Native.PdhCloseQuery(query);query=gpu=IntPtr.Zero;}
+        if(gpuEngines && query!=IntPtr.Zero && Native.PdhCollectQueryData(query)==0)s.Gpu=Gpu();
+        s.GpuStatus=!gpuEngines?"Windows engine sampling paused":s.Gpu.HasValue?"Busiest GPU engine across adapters":"GPU counter unavailable on this driver";
+        if(!detailed){if(detailQuery!=IntPtr.Zero){Native.PdhCloseQuery(detailQuery);detailQuery=read=write=IntPtr.Zero;}lastNetwork=default(DateTime);traffic.Clear();lastDownload=null;lastUpload=null;return s;}
         if(detailQuery==IntPtr.Zero && Native.PdhOpenQuery(null,IntPtr.Zero,out detailQuery)==0){Native.PdhAddEnglishCounter(detailQuery,@"\PhysicalDisk(_Total)\Disk Read Bytes/sec",IntPtr.Zero,out read);Native.PdhAddEnglishCounter(detailQuery,@"\PhysicalDisk(_Total)\Disk Write Bytes/sec",IntPtr.Zero,out write);Native.PdhCollectQueryData(detailQuery);}
         else if(detailQuery!=IntPtr.Zero && Native.PdhCollectQueryData(detailQuery)==0){s.DiskRead=Scalar(read);s.DiskWrite=Scalar(write);}
         DateTime now=DateTime.UtcNow;if(now<nextNetwork){s.Download=lastDownload;s.Upload=lastUpload;return s;}
         nextNetwork=now.AddSeconds(1);
-        if(now>=nextAdapters){adapters=NetworkInterface.GetAllNetworkInterfaces();nextAdapters=now.AddSeconds(30);}
+        if(now>=nextAdapters){try{adapters=NetworkInterface.GetAllNetworkInterfaces();}catch(NetworkInformationException){adapters=Array.Empty<NetworkInterface>();}nextAdapters=now.AddSeconds(30);}
         double seconds=lastNetwork==default(DateTime)?0:(now-lastNetwork).TotalSeconds;var next=new Dictionary<string,long[]>();double received=0,sent=0;bool hasBaseline=false;
         foreach(var adapter in adapters) {
             if(adapter.OperationalStatus!=OperationalStatus.Up || adapter.NetworkInterfaceType==NetworkInterfaceType.Loopback || adapter.NetworkInterfaceType==NetworkInterfaceType.Tunnel) continue;
